@@ -1,0 +1,185 @@
+<div class="room-page">
+  <header class="room-topbar">
+    <div class="room-topbar-inner">
+      <a class="brand" routerLink="/">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M7 7L17 17M17 7L7 17" stroke="white" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="7" r="2" fill="white"/><circle cx="17" cy="17" r="2" fill="white"/></svg></span>
+        <span class="brand-name">Nexus<span>Sync</span></span>
+      </a>
+      <div class="room-title-wrap">
+        <div class="room-title-pill"><span class="live-dot"></span><span class="room-url">nexussync.app/<strong>{{ roomId }}</strong></span></div>
+        <span class="conn-pill" [ngClass]="sync.connectionState()"><span class="conn-dot"></span>{{ statusLabel() }}</span>
+        <span class="role-pill" [class.viewer]="role==='VIEWER'">{{ role }}</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="avatar-stack">
+          <button class="avatar-btn" *ngFor="let p of sync.presence(); trackBy: trackByIndex" [style.background]="p.color" [title]="'Follow ' + p.userName" (click)="followUser(p)">{{ (p.userName||'?')[0] }}</button>
+          <span class="avatar-btn me" [style.background]="userColor" title="You">Y</span>
+        </div>
+        <button class="btn-ghost" type="button" (click)="copyLink()">{{ copied() ? 'Copied!' : 'Share link' }}</button>
+        <a class="btn-ghost" routerLink="/">How it works</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="room-main">
+    <div class="room-grid">
+      <section class="panel editor-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-kicker">Collaborative workspace</p>
+            <h1 class="panel-title">Real-time document &amp; whiteboard</h1>
+            <p class="panel-sub">Edits render instantly (0 ms), merge conflict-free via CRDTs, and sync through Spring Boot WebSockets (+ Redis fan-out).</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn-ghost small" (click)="toggleBot()">{{ botRunning() ? 'Stop bot' : 'Simulate collaborator' }}</button>
+            <button class="btn-ghost small" (click)="inspectorOpen.set(!inspectorOpen())">{{ inspectorOpen() ? 'Hide' : 'CRDT' }} inspector</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab" [class.active]="activeTab()==='doc'" (click)="activeTab.set('doc')">Document</button>
+          <button class="tab" [class.active]="activeTab()==='board'" (click)="activeTab.set('board')">Whiteboard</button>
+          <div class="tab-spacer"></div>
+          <div class="export-group" *ngIf="activeTab()==='doc'">
+            <button class="btn-ghost small" (click)="exportMarkdown()">Export .md</button>
+            <button class="btn-ghost small" (click)="exportPDF()">Export PDF</button>
+            <button class="btn-ghost small" (click)="exportJSON()">Export JSON</button>
+          </div>
+          <div class="export-group" *ngIf="activeTab()==='board'">
+            <button class="btn-ghost small" (click)="exportBoardSVG()">Export SVG</button>
+            <button class="btn-ghost small" (click)="exportBoardPNG()">Export PNG</button>
+          </div>
+        </div>
+
+        <!-- DOCUMENT -->
+        <div class="doc-wrap" *ngIf="activeTab()==='doc'">
+          <div class="toolbar">
+            <button class="tool-btn" [class.on]="boldOn()" (click)="toggleFormat('bold')" title="Bold (Ctrl+B)"><strong>B</strong></button>
+            <button class="tool-btn" [class.on]="italicOn()" (click)="toggleFormat('italic')" title="Italic (Ctrl+I)"><em>I</em></button>
+            <button class="tool-btn" [class.on]="headingOn()" (click)="toggleFormat('heading')" title="Heading">H1</button>
+            <span class="tool-divider"></span>
+            <button class="tool-btn" (click)="undo()" title="Undo (Ctrl+Z)">↶ Undo</button>
+            <button class="tool-btn" (click)="redo()" title="Redo (Ctrl+Y)">↷ Redo</button>
+            <span class="tool-divider"></span>
+            <span class="toolbar-hint">Per-user undo/redo · CRDT merge · no conflicts</span>
+          </div>
+
+          <div class="doc-surface" #docEditor tabindex="0" (keydown)="onDocKeydown($event)" (mouseup)="onDocMouseUp()" (keyup)="onDocMouseUp()" (click)="onDocMouseUp()">
+            <div class="doc-content" aria-label="Collaborative document editor">
+              <ng-container *ngFor="let ch of orderedDoc(); let i = index; trackBy: trackById">
+                <span class="remote-caret-marker" *ngIf="caretIndex()===i"><span class="caret" aria-hidden="true"></span></span>
+                <span class="ch" [class.bold]="ch.attrs?.['bold']" [class.italic]="ch.attrs?.['italic']" [class.heading]="ch.attrs?.['heading']" [class.code]="ch.attrs?.['code']" [class.remote-sel]="isRemoteSelected(i)" [style.background]="remoteSelectionColor(i)" [attr.data-idx]="i">{{ ch.value === '\n' ? '\n' : ch.value }}</span>
+              </ng-container><span class="remote-caret-marker" *ngIf="caretIndex()>=orderedDoc().length"><span class="caret" aria-hidden="true"></span></span>
+            </div>
+            <div class="remote-selection" *ngFor="let p of remotePresence(); trackBy: trackByIndex">
+              <span class="sel-badge" *ngIf="p.selectionStart !== undefined && p.selectionEnd !== undefined && p.selectionStart !== p.selectionEnd" [style.background]="p.color">{{ p.userName }} selecting</span>
+            </div>
+          </div>
+          <p class="doc-meta">
+            <span>{{ orderedDoc().length }} chars</span>
+            <span class="meta-dot"></span>
+            <span>Lamport clock: {{ sync.lamport() }}</span>
+            <span class="meta-dot"></span>
+            <span>Node: {{ sync.serverNode() || 'local' }}</span>
+          </p>
+        </div>
+
+        <!-- WHITEBOARD -->
+        <div class="board-wrap" *ngIf="activeTab()==='board'">
+          <div class="toolbar">
+            <button class="tool-btn" [class.on]="activeTool()==='select'" (click)="activeTool.set('select')">Select / Pan</button>
+            <button class="tool-btn" [class.on]="activeTool()==='sticky'" (click)="activeTool.set('sticky')">Sticky note</button>
+            <button class="tool-btn" [class.on]="activeTool()==='rect'" (click)="activeTool.set('rect')">Rectangle</button>
+            <button class="tool-btn" [class.on]="activeTool()==='ellipse'" (click)="activeTool.set('ellipse')">Circle</button>
+            <button class="tool-btn" [class.on]="activeTool()==='arrow'" (click)="activeTool.set('arrow')">Arrow</button>
+            <button class="tool-btn" [class.on]="activeTool()==='pen'" (click)="activeTool.set('pen')">Pen</button>
+            <span class="tool-divider"></span>
+            <button class="tool-btn" (click)="deleteSelectedBoard()" [disabled]="!selectedBoardId()">Delete</button>
+            <span class="tool-divider"></span>
+            <button class="tool-btn" (click)="zoomOut()">−</button>
+            <span class="zoom-label">{{ (zoom()*100).toFixed(0) }}%</span>
+            <button class="tool-btn" (click)="zoomIn()">+</button>
+            <button class="tool-btn" (click)="resetView()">Reset</button>
+          </div>
+
+          <div class="board-viewport" #boardSurface (mousedown)="onBoardPointerDown($event)" (mousemove)="onBoardPointerMove($event)" (mouseup)="onBoardPointerUp()" (mouseleave)="onBoardPointerUp()" (wheel)="onWheel($event)">
+            <div class="board-canvas" [style.transform]="'translate(' + pan().x + 'px,' + pan().y + 'px) scale(' + zoom() + ')'" [style.transformOrigin]="'0 0'">
+              <div class="board-grid-bg"></div>
+              <ng-container *ngFor="let el of boardItems(); trackBy: trackById">
+                <div class="wb-el sticky" *ngIf="el.type==='sticky'" [class.selected]="selectedBoardId()===el.id" [style.left.px]="el.x" [style.top.px]="el.y" [style.width.px]="el.width" [style.height.px]="el.height" [style.background]="el.attrs?.['color'] || '#FEF3C7'">
+                  <textarea class="sticky-text" [value]="el.attrs?.['text'] || ''" (input)="updateStickyText(el.id, $any($event.target).value)" (mousedown)="$event.stopPropagation()"></textarea>
+                </div>
+                <div class="wb-el rect" *ngIf="el.type==='rect'" [class.selected]="selectedBoardId()===el.id" [style.left.px]="el.x" [style.top.px]="el.y" [style.width.px]="el.width" [style.height.px]="el.height" [style.background]="el.attrs?.['fill']||'#DBEAFE'" [style.borderColor]="el.attrs?.['stroke']||'#3B6BFF'"></div>
+                <div class="wb-el ellipse" *ngIf="el.type==='ellipse'" [class.selected]="selectedBoardId()===el.id" [style.left.px]="el.x" [style.top.px]="el.y" [style.width.px]="el.width" [style.height.px]="el.height" [style.background]="el.attrs?.['fill']||'#DCFCE7'" [style.borderColor]="el.attrs?.['stroke']||'#10B981'"></div>
+                <svg class="wb-el arrow-el" *ngIf="el.type==='arrow'" [style.left.px]="el.x" [style.top.px]="el.y - 10" [attr.width]="el.width+20" height="24" overflow="visible">
+                  <defs><marker id="ah" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" [attr.fill]="el.attrs?.['stroke']||'#7C5CFC'"/></marker></defs>
+                  <line x1="0" y1="12" [attr.x2]="el.width" y2="12" [attr.stroke]="el.attrs?.['stroke']||'#7C5CFC'" stroke-width="3" marker-end="url(#ah)"/>
+                </svg>
+                <svg class="wb-el pen-el" *ngIf="el.type==='pen'" style="left:0;top:0;width:1px;height:1px;overflow:visible">
+                  <polyline [attr.points]="penPoints(el)" fill="none" [attr.stroke]="el.attrs?.['stroke']||'#333'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </ng-container>
+
+              <!-- remote cursors -->
+              <div class="remote-cursor" *ngFor="let p of remotePresence(); trackBy: trackByIndex" [style.left.px]="p.cursorX" [style.top.px]="p.cursorY">
+                <svg viewBox="0 0 24 24" [attr.fill]="p.color" width="18" height="18"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z"/></svg>
+                <span class="cursor-label" [style.background]="p.color">{{ p.userName }}</span>
+              </div>
+            </div>
+          </div>
+          <p class="doc-meta"><span>Infinite canvas · drag to pan · Ctrl+scroll to zoom · LWW CRDT for shapes</span></p>
+        </div>
+
+        <p class="action-line"><span class="action-dot"></span><span>{{ statusMsg() }}</span></p>
+      </section>
+
+      <!-- RIGHT COLUMN -->
+      <aside class="side-col">
+        <section class="panel info-panel">
+          <div class="panel-head compact"><div><p class="panel-kicker">Presence</p><h2 class="panel-title small">Active in room</h2></div><span class="pill-count">{{ sync.presence().length + 1 }}</span></div>
+          <ul class="people-list">
+            <li class="person me-row">
+              <span class="person-avatar" [style.background]="userColor">Y</span>
+              <div class="person-meta"><strong>{{ userName }} (you)</strong><span>{{ role }} · {{ statusLabel() }}</span></div>
+              <span class="typing-dot active"></span>
+            </li>
+            <li class="person" *ngFor="let p of remotePresence(); trackBy: trackByIndex" (click)="followUser(p)">
+              <span class="person-avatar" [style.background]="p.color">{{ (p.userName||'?')[0] }}</span>
+              <div class="person-meta"><strong>{{ p.userName }}</strong><span>{{ p.role || 'EDITOR' }} · click to follow</span></div>
+              <span class="typing-dot" [class.active]="p.typing"></span>
+            </li>
+            <li class="empty-note" *ngIf="remotePresence().length===0">No one else here yet. Open this room in another tab or click “Simulate collaborator”.</li>
+          </ul>
+        </section>
+
+        <section class="panel info-panel">
+          <div class="panel-head compact"><div><p class="panel-kicker">Event log</p><h2 class="panel-title small">CRDT operations</h2></div><span class="pill-count">{{ sync.events().length }}</span></div>
+          <ul class="log-list">
+            <li class="log-empty" *ngIf="sync.events().length===0">Operations will appear here (insert, delete, cursor, board, presence).</li>
+            <li class="log-item" *ngFor="let ev of sync.events().slice().reverse(); trackBy: trackByIndex">
+              <span class="log-type" [ngClass]="ev.type.toLowerCase()">{{ ev.type.replace('DOC_','').replace('WB_','') }}</span>
+              <div class="log-body">
+                <span class="log-val">{{ ev.value || ev.elementId || ev.type }}</span>
+                <span class="log-meta"><span *ngIf="ev.position!==undefined">pos {{ ev.position | number:'1.0-2' }}</span><span *ngIf="ev.lamport!==undefined">clk {{ ev.lamport }}</span><span>{{ ev.clientId === sync.id ? 'you' : (ev.userName||ev.clientId.slice(-4)) }}</span></span>
+              </div>
+            </li>
+          </ul>
+        </section>
+
+        <section class="panel info-panel" *ngIf="inspectorOpen()">
+          <div class="panel-head compact"><div><p class="panel-kicker">Inspector</p><h2 class="panel-title small">CRDT / sync debug</h2></div></div>
+          <div class="inspector">
+            <div class="insp-row"><span>Room</span><strong>{{ roomId }}</strong></div>
+            <div class="insp-row"><span>Client ID</span><strong class="mono">{{ sync.id }}</strong></div>
+            <div class="insp-row"><span>Lamport clock</span><strong>{{ sync.lamport() }}</strong></div>
+            <div class="insp-row"><span>Server node</span><strong>{{ sync.serverNode() || 'n/a' }}</strong></div>
+            <div class="insp-row"><span>Connection</span><strong>{{ sync.connectionState() }}</strong></div>
+            <div class="insp-row"><span>Doc chars (live)</span><strong>{{ orderedDoc().length }}</strong></div>
+            <div class="insp-row"><span>Board items</span><strong>{{ boardItems().length }}</strong></div>
+            <div class="insp-row"><span>Undo / Redo</span><strong>{{ undoStack.length }} / {{ redoStack.length }}</strong></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>

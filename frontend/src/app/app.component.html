@@ -1,0 +1,570 @@
+<!-- ==================== TOP BAR ==================== -->
+<header class="topbar" [class.scrolled]="scrolled">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="NexusSync home" (click)="scrollTo($event, '#top')">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 7L17 17M17 7L7 17" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="7" cy="7" r="2" fill="white"/>
+          <circle cx="17" cy="17" r="2" fill="white"/>
+          <circle cx="17" cy="7" r="1.5" fill="white" fill-opacity="0.7"/>
+          <circle cx="7" cy="17" r="1.5" fill="white" fill-opacity="0.7"/>
+        </svg>
+      </span>
+      <span class="brand-name">Nexus<span>Sync</span></span>
+    </a>
+
+    <button class="menu-toggle" (click)="toggleMenu()" [attr.aria-expanded]="menuOpen" aria-controls="mainNav" aria-label="Toggle menu">
+      <span></span><span></span><span></span>
+    </button>
+
+    <nav id="mainNav" class="main-nav" [class.open]="menuOpen" aria-label="Primary">
+      <ul class="nav-links">
+        <li *ngFor="let link of navLinks">
+          <a [href]="link.href"
+             [class.active]="activeSection === link.id"
+             (click)="scrollTo($event, link.href)">{{ link.label }}</a>
+        </li>
+      </ul>
+      <a class="nav-cta" href="#live-demo" (click)="scrollTo($event, '#live-demo')">
+        <span>Try the live demo</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </nav>
+  </div>
+</header>
+
+<!-- ==================== HERO ==================== -->
+<section class="hero" id="top">
+  <div class="hero-bg" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="grid-fade"></span>
+  </div>
+  <div class="container hero-inner">
+    <div class="hero-copy reveal">
+      <p class="eyebrow"><span class="dot"></span>Inside the portal</p>
+      <h1>How NexusSync keeps everyone <span class="highlight">in sync.</span></h1>
+      <p class="hero-lead">
+        From the moment you open a room to the second your friend sees your edits, here&rsquo;s the simple, step-by-step story of what happens under the hood&mdash;no jargon required.
+      </p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#how-it-works" (click)="scrollTo($event, '#how-it-works')">
+          <span>See the 5 steps</span>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 5v14m0 0 5-5m-5 5-5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn-secondary" href="#summary" (click)="scrollTo($event, '#summary')">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>The 10-second summary</span>
+        </a>
+      </div>
+      <div class="hero-trust">
+        <div class="trust-avatars" aria-hidden="true">
+          <span class="avatar a">Y</span>
+          <span class="avatar b">A</span>
+          <span class="avatar c">M</span>
+          <span class="avatar d">J</span>
+        </div>
+        <p>Built for real-time collaboration with <strong>Angular</strong>, <strong>Spring Boot</strong>, <strong>Redis</strong> &amp; <strong>CRDTs</strong>.</p>
+      </div>
+    </div>
+
+    <div class="hero-visual reveal" aria-label="A preview of the sync flow">
+      <div class="window-chrome">
+        <div class="window-dots" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="room-pill">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span>nexussync.app/room-1</span>
+        </div>
+        <div class="chrome-badge">Live</div>
+      </div>
+
+      <div class="flow-mini">
+        <div class="flow-mini-row">
+          <div class="flow-mini-icon blue">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="flow-mini-text">
+            <span class="label">You join the room</span>
+            <span class="sub">A live WebSocket connection opens</span>
+          </div>
+          <span class="flow-mini-latency">live</span>
+        </div>
+        <div class="flow-mini-row">
+          <div class="flow-mini-icon teal">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="flow-mini-text">
+            <span class="label">Your edit appears</span>
+            <span class="sub">Optimistic UI, no waiting for the server</span>
+          </div>
+          <span class="flow-mini-latency fast">0 ms</span>
+        </div>
+        <div class="flow-mini-row">
+          <div class="flow-mini-icon amber">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="flow-mini-text">
+            <span class="label">Changes merge safely</span>
+            <span class="sub">CRDT engine, no locks, no overwrites</span>
+          </div>
+          <span class="flow-mini-latency">CRDT</span>
+        </div>
+        <div class="flow-mini-row">
+          <div class="flow-mini-icon violet">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="flow-mini-text">
+            <span class="label">Everyone gets the update</span>
+            <span class="sub">Redis fans out to every server &amp; browser</span>
+          </div>
+          <span class="flow-mini-latency fast">&lt; 20 ms</span>
+        </div>
+      </div>
+
+      <div class="hero-connector" aria-hidden="true">
+        <span class="hero-connector-label">You</span>
+        <div class="hero-connector-bar"><span class="fill"></span></div>
+        <span class="hero-connector-label">Everyone</span>
+      </div>
+
+      <!-- Decorative floating cursors -->
+      <div class="floating-cursor cursor-a" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="#3B6BFF" width="18" height="18"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z"/></svg>
+        <span style="background:#3B6BFF">Alex</span>
+      </div>
+      <div class="floating-cursor cursor-b" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="#00BFA5" width="18" height="18"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z"/></svg>
+        <span style="background:#00BFA5">Mina</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== HOW IT WORKS (5 STEPS) ==================== -->
+<section class="section section-steps" id="how-it-works">
+  <div class="container">
+    <div class="section-header reveal">
+      <div>
+        <p class="eyebrow"><span class="dot"></span>The walkthrough</p>
+        <h2 class="section-heading">Five steps, start to finish.</h2>
+        <p class="section-lead">Follow a single keystroke from your keyboard to your friend&rsquo;s screen. Each step keeps the experience fast, safe, and perfectly in sync.</p>
+      </div>
+    </div>
+
+    <div class="steps-layout">
+      <!-- Sticky rail -->
+      <aside class="steps-rail reveal" aria-label="Step progress">
+        <div class="steps-rail-card">
+          <p class="steps-rail-title">The journey of one edit</p>
+          <ol class="steps-rail-list">
+            <li class="rail-item"
+                *ngFor="let s of railSteps; trackBy: trackByIndex"
+                [class.active]="activeStep === s.num"
+                [class.passed]="activeStep > s.num">
+              <span class="rail-num">{{ s.num }}</span>
+              <span class="rail-label">{{ s.label }}</span>
+            </li>
+          </ol>
+          <div class="steps-rail-footer">
+            <div class="rail-footer-stat">
+              <span class="rail-footer-value">&lt; 20ms</span>
+              <span class="rail-footer-label">end-to-end</span>
+            </div>
+            <div class="rail-footer-divider"></div>
+            <div class="rail-footer-stat">
+              <span class="rail-footer-value">0</span>
+              <span class="rail-footer-label">conflicts lost</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Step cards -->
+      <div class="steps-cards">
+        <article class="step-card reveal"
+                 *ngFor="let step of steps; let i = index; trackBy: trackByIndex"
+                 [attr.id]="'step-' + (i + 1)"
+                 [attr.data-step]="i + 1">
+          <div class="step-card-top">
+            <div class="step-badge">
+              <span class="step-badge-num">{{ step.num }}</span>
+            </div>
+            <div class="step-card-meta">
+              <p class="step-kicker">{{ step.kicker }}</p>
+              <h3 class="step-title">{{ step.title }}</h3>
+            </div>
+            <div class="step-icon" [ngClass]="step.color" aria-hidden="true">
+              <ng-container [ngSwitch]="step.icon">
+                <svg *ngSwitchCase="'enter'" viewBox="0 0 24 24" fill="none"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg *ngSwitchCase="'bolt'" viewBox="0 0 24 24" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg *ngSwitchCase="'merge'" viewBox="0 0 24 24" fill="none"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg *ngSwitchCase="'broadcast'" viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg *ngSwitchCase="'cursor'" viewBox="0 0 24 24" fill="none"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </ng-container>
+            </div>
+          </div>
+
+          <p class="step-intro" [innerHTML]="step.intro"></p>
+
+          <ul class="step-list">
+            <li *ngFor="let point of step.points; trackBy: trackByIndex">
+              <span class="step-list-icon" aria-hidden="true">
+                <ng-container [ngSwitch]="point.icon">
+                  <svg *ngSwitchCase="'link'" viewBox="0 0 24 24" fill="none"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <svg *ngSwitchCase="'phone'" viewBox="0 0 24 24" fill="none"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 12.81 19.79 19.79 0 0 1 1.08 4.14 2 2 0 0 1 3.06 2h3a2 2 0 0 1 2 1.72c.13 1 .37 1.98.72 2.92a2 2 0 0 1-.45 2.11L7.09 10a16 16 0 0 0 6.91 6.91l1.27-1.27a2 2 0 0 1 2.11-.45c.94.35 1.92.59 2.92.72A2 2 0 0 1 22 17.92Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg *ngSwitchCase="'user'" viewBox="0 0 24 24" fill="none"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="1.6"/></svg>
+                  <svg *ngSwitchCase="'bolt'" viewBox="0 0 24 24" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg *ngSwitchCase="'wave'" viewBox="0 0 24 24" fill="none"><path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg *ngSwitchCase="'tag'" viewBox="0 0 24 24" fill="none"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 7h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+                  <svg *ngSwitchCase="'users'" viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.6"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <svg *ngSwitchCase="'spark'" viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <svg *ngSwitchCase="'megaphone'" viewBox="0 0 24 24" fill="none"><path d="M3 11v2a1 1 0 0 0 1 1h2l3 3V7L6 10H4a1 1 0 0 0-1 1Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 9a3 3 0 0 1 0 6M19 6a7 7 0 0 1 0 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <svg *ngSwitchCase="'globe'" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" stroke="currentColor" stroke-width="1.6"/></svg>
+                  <svg *ngSwitchCase="'check'" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <svg *ngSwitchCase="'screen'" viewBox="0 0 24 24" fill="none"><rect x="2" y="3" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                  <svg *ngSwitchCase="'cursor'" viewBox="0 0 24 24" fill="none"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </ng-container>
+              </span>
+              <div>
+                <strong>{{ point.title }}</strong>
+                <span [innerHTML]="point.text"></span>
+              </div>
+            </li>
+          </ul>
+
+          <div class="step-callout" [ngClass]="step.color">
+            <span class="step-callout-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" stroke="currentColor" stroke-width="1.6"/><path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </span>
+            <p><strong>Why it matters:</strong> {{ step.why }}</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== VISUAL FLOW ==================== -->
+<section class="section section-flow" id="the-flow">
+  <div class="container">
+    <div class="section-header centered reveal">
+      <p class="eyebrow"><span class="dot"></span>The big picture</p>
+      <h2 class="section-heading">One glance, the whole system.</h2>
+      <p class="section-lead">Every edit follows the same path&mdash;from your device, through the server, out to everyone else.</p>
+    </div>
+
+    <div class="flow-diagram reveal" aria-label="Diagram showing the flow from user action to all screens">
+      <div class="flow-node">
+        <div class="flow-node-icon blue">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="flow-node-body">
+          <span class="flow-node-step">Step 1–2</span>
+          <h3 class="flow-node-title">You type or move</h3>
+          <p class="flow-node-desc">Angular shows it instantly and sends a tagged update.</p>
+        </div>
+        <div class="flow-node-tag">0 ms on your screen</div>
+      </div>
+
+      <div class="flow-connector" aria-hidden="true">
+        <div class="flow-connector-line"><span class="flow-packet"></span></div>
+        <span class="flow-connector-label">WebSocket</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="flow-node-icon amber">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="6" rx="2" stroke="currentColor" stroke-width="1.7"/><rect x="3" y="14" width="18" height="6" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M7 7h.01M7 17h.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        <div class="flow-node-body">
+          <span class="flow-node-step">Step 3</span>
+          <h3 class="flow-node-title">Spring Boot + CRDT</h3>
+          <p class="flow-node-desc">The server merges edits safely with no locks.</p>
+        </div>
+        <div class="flow-node-tag">Conflict-free</div>
+      </div>
+
+      <div class="flow-connector" aria-hidden="true">
+        <div class="flow-connector-line"><span class="flow-packet delay"></span></div>
+        <span class="flow-connector-label">Pub/Sub</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="flow-node-icon violet">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="flow-node-body">
+          <span class="flow-node-step">Step 4</span>
+          <h3 class="flow-node-title">Redis megaphone</h3>
+          <p class="flow-node-desc">The update fans out to every server instantly.</p>
+        </div>
+        <div class="flow-node-tag">All servers</div>
+      </div>
+
+      <div class="flow-connector" aria-hidden="true">
+        <div class="flow-connector-line"><span class="flow-packet delay2"></span></div>
+        <span class="flow-connector-label">WebSocket</span>
+      </div>
+
+      <div class="flow-node">
+        <div class="flow-node-icon teal">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </div>
+        <div class="flow-node-body">
+          <span class="flow-node-step">Step 5</span>
+          <h3 class="flow-node-title">Everyone sees it</h3>
+          <p class="flow-node-desc">Screens update smoothly, cursors glide.</p>
+        </div>
+        <div class="flow-node-tag green">&lt; 20 ms total</div>
+      </div>
+    </div>
+
+    <div class="tech-strip reveal">
+      <div class="tech-strip-item">
+        <span class="tech-strip-label">Frontend</span>
+        <span class="tech-strip-value">Angular + Signals</span>
+      </div>
+      <div class="tech-strip-divider"></div>
+      <div class="tech-strip-item">
+        <span class="tech-strip-label">Transport</span>
+        <span class="tech-strip-value">WebSocket (STOMP)</span>
+      </div>
+      <div class="tech-strip-divider"></div>
+      <div class="tech-strip-item">
+        <span class="tech-strip-label">Backend</span>
+        <span class="tech-strip-value">Spring Boot (Java)</span>
+      </div>
+      <div class="tech-strip-divider"></div>
+      <div class="tech-strip-item">
+        <span class="tech-strip-label">Sync engine</span>
+        <span class="tech-strip-value">CRDT + Lamport clocks</span>
+      </div>
+      <div class="tech-strip-divider"></div>
+      <div class="tech-strip-item">
+        <span class="tech-strip-label">Fan-out</span>
+        <span class="tech-strip-value">Redis Pub/Sub</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== DEEP DIVE ==================== -->
+<section class="section section-deep" id="deep-dive">
+  <div class="container">
+    <div class="section-header reveal">
+      <div>
+        <p class="eyebrow"><span class="dot"></span>A little deeper</p>
+        <h2 class="section-heading">The smart details that make it feel effortless.</h2>
+        <p class="section-lead">The magic is in the small decisions&mdash;each one removes a little friction so collaboration feels natural.</p>
+      </div>
+    </div>
+
+    <div class="deep-grid">
+      <article class="deep-card reveal" *ngFor="let card of deepCards; trackBy: trackByTitle">
+        <div class="deep-card-icon" [ngClass]="card.color" aria-hidden="true">
+          <ng-container [ngSwitch]="card.icon">
+            <svg *ngSwitchCase="'bolt'" viewBox="0 0 24 24" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'wave'" viewBox="0 0 24 24" fill="none"><path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'spark'" viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg *ngSwitchCase="'globe'" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" stroke="currentColor" stroke-width="1.7"/></svg>
+            <svg *ngSwitchCase="'cursor'" viewBox="0 0 24 24" fill="none"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg *ngSwitchCase="'checkCircle'" viewBox="0 0 24 24" fill="none"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="m9 11 3 3L22 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </ng-container>
+        </div>
+        <h3 class="deep-card-title">{{ card.title }}</h3>
+        <p class="deep-card-desc">{{ card.desc }}</p>
+        <span class="deep-card-pill">{{ card.pill }}</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+<!-- ==================== LIVE DEMO (Angular + Spring Boot) ==================== -->
+<section class="section section-demo" id="live-demo">
+  <div class="container">
+    <div class="section-header reveal">
+      <div>
+        <p class="eyebrow"><span class="dot"></span>Live demo</p>
+        <h2 class="section-heading">See the flow in action.</h2>
+        <p class="section-lead">This mini room is powered by the Angular front end and a Spring Boot (STOMP WebSocket) back end. Type a message or move your cursor to watch the real-time flow.</p>
+      </div>
+      <div class="conn-badge" [ngClass]="sync.connectionState()">
+        <span class="conn-dot" aria-hidden="true"></span>
+        <span>{{ connectionLabel() }}</span>
+      </div>
+    </div>
+
+    <div class="demo-grid reveal">
+      <div class="demo-panel demo-room">
+        <div class="demo-panel-head">
+          <div>
+            <p class="demo-panel-kicker">Room</p>
+            <h3 class="demo-panel-title">nexussync.app/<span>room-1</span></h3>
+          </div>
+          <div class="demo-avatars">
+            <span class="avatar a" title="You">Y</span>
+            <span class="avatar b" title="Alex">A</span>
+            <span class="avatar c" title="Mina">M</span>
+            <span class="avatar d" title="Jo">J</span>
+          </div>
+        </div>
+
+        <div class="demo-canvas" (mousemove)="onDemoPointer($event)" aria-label="Interactive demo area. Move your mouse here.">
+          <div class="demo-canvas-hint">
+            <svg viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>Move your cursor around this area</span>
+          </div>
+          <div class="demo-cursor self" [style.left.%]="cursor().x" [style.top.%]="cursor().y">
+            <svg viewBox="0 0 24 24" fill="#3B6BFF" width="18" height="18"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z"/></svg>
+            <span>You</span>
+          </div>
+          <div class="demo-cursor peer" style="left:68%; top:34%;" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="#00BFA5" width="18" height="18"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z"/></svg>
+            <span>Alex</span>
+          </div>
+          <div class="demo-doc">
+            <p class="demo-doc-line"><span class="demo-doc-label">Shared note</span></p>
+            <p class="demo-doc-text">Hello from room-1 <span class="demo-caret" aria-hidden="true"></span></p>
+            <div class="demo-echoes">
+              <span class="echo-chip" *ngFor="let e of localEcho(); trackBy: trackByIndex">{{ e }}</span>
+            </div>
+          </div>
+        </div>
+
+        <form class="demo-compose" (ngSubmit)="onDemoInput()">
+          <label class="demo-input-wrap">
+            <span class="sr-only">Type a message</span>
+            <input class="demo-input" type="text" name="demoText" [(ngModel)]="demoText" placeholder="Type something and hit Send..." autocomplete="off" />
+          </label>
+          <button class="btn-primary demo-send" type="submit">
+            <span>Send</span>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" width="18" height="18"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </form>
+        <p class="demo-action"><span class="demo-action-dot" aria-hidden="true"></span>{{ lastAction() }}</p>
+      </div>
+
+      <div class="demo-panel demo-events">
+        <div class="demo-panel-head">
+          <div>
+            <p class="demo-panel-kicker">Live event log</p>
+            <h3 class="demo-panel-title">What the server sees</h3>
+          </div>
+          <span class="demo-count">{{ sync.events().length }} events</span>
+        </div>
+
+        <ul class="event-list">
+          <li class="event-empty" *ngIf="sync.events().length === 0">
+            <span class="event-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" width="20" height="20"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span>No events yet. Send a message to see the CRDT-tagged payload.</span>
+          </li>
+          <li class="event-item" *ngFor="let ev of sync.events(); trackBy: trackByIndex">
+            <span class="event-type" [ngClass]="ev.type">{{ ev.type }}</span>
+            <div class="event-body">
+              <span class="event-value">{{ ev.value || '(join)' }}</span>
+              <span class="event-meta">
+                <span *ngIf="ev.position !== undefined">pos {{ ev.position }}</span>
+                <span *ngIf="ev.lamportClock !== undefined">clock {{ ev.lamportClock }}</span>
+                <span class="event-client">{{ ev.clientId === sync.id ? 'you' : ev.clientId.slice(-4) }}</span>
+              </span>
+            </div>
+          </li>
+        </ul>
+
+        <div class="demo-note">
+          <span class="demo-note-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" stroke="currentColor" stroke-width="1.6"/><path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          <p><strong>How it works:</strong> your message is shown instantly (optimistic UI), then sent over WebSocket to Spring Boot, which tags/merges it and broadcasts to the room topic.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- ==================== SUMMARY ==================== -->
+<section class="section section-summary" id="summary">
+  <div class="container">
+    <div class="summary-card reveal">
+      <div class="summary-top">
+        <p class="eyebrow"><span class="dot"></span>The 10-second version</p>
+        <h2 class="section-heading">Everything, in one line.</h2>
+        <p class="section-lead">If you remember nothing else, remember this flow.</p>
+      </div>
+
+      <div class="summary-flow" aria-label="Summary flow: Type or move, Angular shows it immediately, CRDT prevents clashes, Redis shares it, Everyone updated in under 20 milliseconds">
+        <div class="summary-pill">
+          <span class="summary-pill-icon blue" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="summary-pill-text">Type / Move</span>
+        </div>
+        <span class="summary-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="summary-pill">
+          <span class="summary-pill-icon teal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="summary-pill-text">Angular shows it instantly</span>
+        </div>
+        <span class="summary-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="summary-pill">
+          <span class="summary-pill-icon amber" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          <span class="summary-pill-text">CRDT prevents clashes</span>
+        </div>
+        <span class="summary-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="summary-pill">
+          <span class="summary-pill-icon violet" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="summary-pill-text">Redis shares it</span>
+        </div>
+        <span class="summary-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div class="summary-pill highlight">
+          <span class="summary-pill-icon green" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.8"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </span>
+          <span class="summary-pill-text">Everyone updated &lt; 20 ms</span>
+        </div>
+      </div>
+
+      <p class="summary-caption">
+        <span class="summary-caption-dot" aria-hidden="true"></span>
+        Type/Move &rarr; Angular shows it immediately &amp; sends coordinates &rarr; Spring Boot CRDT prevents clashes &rarr; Redis shares it across all servers &rarr; Everyone&rsquo;s screen updates in under 20 milliseconds.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== FOOTER ==================== -->
+<footer class="footer">
+  <div class="container footer-inner">
+    <div class="footer-brand">
+      <div class="brand-mark small" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M7 7L17 17M17 7L7 17" stroke="white" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="7" cy="7" r="2" fill="white"/>
+          <circle cx="17" cy="17" r="2" fill="white"/>
+          <circle cx="17" cy="7" r="1.5" fill="white" fill-opacity="0.7"/>
+          <circle cx="7" cy="17" r="1.5" fill="white" fill-opacity="0.7"/>
+        </svg>
+      </div>
+      <div>
+        <p class="footer-name">Nexus<span>Sync</span></p>
+        <p class="footer-tagline">Real-time collaboration, explained simply.</p>
+      </div>
+    </div>
+    <div class="footer-right">
+      <p class="footer-note">Built with Angular, Spring Boot, Redis &amp; CRDTs.</p>
+      <a class="footer-top" href="#top" (click)="scrollTo($event, '#top')">
+        <span>Back to top</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 19V5m0 0-5 5m5-5 5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+    </div>
+  </div>
+</footer>

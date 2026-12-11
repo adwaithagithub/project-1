@@ -1,0 +1,11 @@
+{
+  "name": "nexussync-portal",
+  "private": true,
+  "scripts": {
+    "start": "npm --prefix frontend start",
+    "start:frontend": "npm --prefix frontend start",
+    "build": "npm --prefix frontend run build",
+    "install:frontend": "npm --prefix frontend install",
+    "start:backend": "cd backend && mvn spring-boot:run"
+  }
+}
