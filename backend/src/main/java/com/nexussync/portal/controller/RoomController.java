@@ -31,6 +31,12 @@ public class RoomController {
         return rooms.snapshot(roomId);
     }
 
+    /** Time-travel: append-only mutating op history for this room. */
+    @GetMapping("/doc/{roomId}/history")
+    public java.util.List<OpMessage> history(@PathVariable String roomId) {
+        return rooms.history(roomId);
+    }
+
     /** Room info / shareable link metadata. */
     @GetMapping("/rooms/{roomId}")
     public RoomSnapshot room(@PathVariable String roomId) {

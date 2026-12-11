@@ -12,6 +12,7 @@ public enum OpType {
     // presence
     CURSOR,
     SELECTION,
+    LASER,
     PRESENCE_JOIN,
     PRESENCE_LEAVE,
     // sync/control

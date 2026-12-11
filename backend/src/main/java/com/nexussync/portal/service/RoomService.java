@@ -76,6 +76,24 @@ public class RoomService {
                 new ArrayList<>(s.getPresence().values()), s.getLamportClock().get(), s.getUpdatedAt(), nodeId);
     }
 
+    /** Append-only history for the time-travel scrubber (mutating ops only). */
+    public List<OpMessage> history(String roomId) {
+        return getOrCreate(roomId).historySnapshot();
+    }
+
+    private void recordHistory(RoomState state, OpMessage op) {
+        if (op.getType() == null) return;
+        if (op.getType() == OpType.CURSOR || op.getType() == OpType.SELECTION || op.getType() == OpType.LASER
+                || op.getType() == OpType.PRESENCE_JOIN || op.getType() == OpType.PRESENCE_LEAVE || op.getType() == OpType.SNAPSHOT_REQUEST) {
+            return;
+        }
+        state.appendHistory(op);
+    }
+
+    private boolean isEphemeral(OpType t) {
+        return t == OpType.CURSOR || t == OpType.SELECTION || t == OpType.LASER;
+    }
+
     public synchronized OpMessage handleIncoming(OpMessage op) {
         if (op.getRoomId() == null || op.getClientId() == null || op.getType() == null) {
             throw new IllegalArgumentException("Invalid operation");
@@ -86,9 +104,18 @@ public class RoomService {
         long lamport = state.tick(op.getLamport() == null ? 0 : op.getLamport());
         op.setLamport(lamport);
         op.setSentAt(op.getSentAt() == null ? Instant.now().toEpochMilli() : op.getSentAt());
+        op.setServerTimestamp(Instant.now().toEpochMilli());
         op.setServerNode(nodeId);
 
+        // Ephemeral messages (laser/cursor/selection): broadcast only, no CRDT state, no history.
+        if (isEphemeral(op.getType())) {
+            messaging.convertAndSend("/topic/room/" + op.getRoomId(), op);
+            redis.publish(op);
+            return op;
+        }
+
         applyOp(state, op);
+        recordHistory(state, op);
         state.touch();
 
         messaging.convertAndSend("/topic/room/" + op.getRoomId(), op);
@@ -101,7 +128,12 @@ public class RoomService {
         if (nodeId.equals(op.getServerNode())) return;
         RoomState state = getOrCreate(op.getRoomId());
         state.tick(op.getLamport() == null ? 0 : op.getLamport());
+        if (isEphemeral(op.getType())) {
+            messaging.convertAndSend("/topic/room/" + op.getRoomId(), op);
+            return;
+        }
         applyOp(state, op);
+        recordHistory(state, op);
         state.touch();
         messaging.convertAndSend("/topic/room/" + op.getRoomId(), op);
     }
@@ -113,7 +145,7 @@ public class RoomService {
             case DOC_FORMAT -> applyDocFormat(state, op);
             case WB_ADD, WB_UPDATE -> applyBoardUpsert(state, op);
             case WB_DELETE -> applyBoardDelete(state, op);
-            case CURSOR, SELECTION, PRESENCE_JOIN -> applyPresence(state, op);
+            case CURSOR, SELECTION, LASER, PRESENCE_JOIN -> applyPresence(state, op);
             case PRESENCE_LEAVE -> state.getPresence().remove(op.getClientId());
             case SNAPSHOT_REQUEST -> { }
         }

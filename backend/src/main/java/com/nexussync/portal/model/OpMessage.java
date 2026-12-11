@@ -34,8 +34,9 @@ public class OpMessage {
     private Integer selectionStart;
     private Integer selectionEnd;
 
-    // Meta
+    // Meta / telemetry
     private Long sentAt;
+    private Long serverTimestamp; // set by receiving server (telemetry)
     private String serverNode;
     private String role; // EDITOR/VIEWER
 
@@ -79,6 +80,8 @@ public class OpMessage {
     public void setSelectionEnd(Integer selectionEnd) { this.selectionEnd = selectionEnd; }
     public Long getSentAt() { return sentAt; }
     public void setSentAt(Long sentAt) { this.sentAt = sentAt; }
+    public Long getServerTimestamp() { return serverTimestamp; }
+    public void setServerTimestamp(Long serverTimestamp) { this.serverTimestamp = serverTimestamp; }
     public String getServerNode() { return serverNode; }
     public void setServerNode(String serverNode) { this.serverNode = serverNode; }
     public String getRole() { return role; }

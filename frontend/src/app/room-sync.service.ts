@@ -2,7 +2,7 @@ import { Injectable, NgZone, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Client, IMessage, StompSubscription } from '@stomp/stompjs';
 
-export type OpType = 'DOC_INSERT'|'DOC_DELETE'|'DOC_FORMAT'|'WB_ADD'|'WB_UPDATE'|'WB_DELETE'|'CURSOR'|'SELECTION'|'PRESENCE_JOIN'|'PRESENCE_LEAVE'|'SNAPSHOT_REQUEST';
+export type OpType = 'DOC_INSERT'|'DOC_DELETE'|'DOC_FORMAT'|'WB_ADD'|'WB_UPDATE'|'WB_DELETE'|'CURSOR'|'SELECTION'|'LASER'|'PRESENCE_JOIN'|'PRESENCE_LEAVE'|'SNAPSHOT_REQUEST';
 export type ConnectionState = 'connecting'|'connected'|'disconnected'|'demo';
 
 export interface OpMessage {
@@ -25,6 +25,7 @@ export interface OpMessage {
   selectionStart?: number;
   selectionEnd?: number;
   sentAt?: number;
+  serverTimestamp?: number;
   serverNode?: string;
   role?: 'EDITOR'|'VIEWER';
 }
@@ -35,6 +36,7 @@ export interface Presence { clientId: string; userName: string; color: string; r
 export interface RoomSnapshot { roomId: string; name: string; document: DocElement[]; board: BoardElement[]; presence: Presence[]; lamport: number; updatedAt: number; serverNode: string; }
 
 interface QueuedOp { op: OpMessage; ts: number; }
+export interface LaserStroke { id: string; clientId: string; color: string; userName: string; points: {x:number;y:number}[]; createdAt: number; }
 
 @Injectable({ providedIn: 'root' })
 export class RoomSyncService {
@@ -45,6 +47,17 @@ export class RoomSyncService {
   readonly presence = signal<Presence[]>([]);
   readonly serverNode = signal<string>('');
   readonly lamport = signal<number>(0);
+
+  // --- Standout features ---
+  readonly chaosMode = signal<boolean>(false);          // network chaos simulator
+  readonly chaosDelayMs = signal<number>(3000);
+  readonly rttMs = signal<number | null>(null);         // last observed round-trip (ms)
+  readonly avgRttMs = signal<number | null>(null);
+  readonly serverClockSkewMs = signal<number | null>(null);
+  readonly laserStrokes = signal<LaserStroke[]>([]);    // ephemeral laser overlay
+  private rttSamples: number[] = [];
+  private laserBuffer: {x:number;y:number}[] = [];
+  private laserFlushTimer: any = null;
 
   private client?: Client;
   private sub?: StompSubscription;
@@ -126,12 +139,25 @@ export class RoomSyncService {
       sentAt: Date.now(),
       ...op,
     };
-    if (this.client?.connected) {
-      this.client.publish({ destination: `/app/room/${this.roomId}/op`, body: JSON.stringify(full) });
-    } else {
-      // offline queue (and keep local apply for optimistic UI)
-      this.enqueue(full);
+
+    const publish = () => {
+      if (this.client?.connected) {
+        this.client.publish({ destination: `/app/room/${this.roomId}/op`, body: JSON.stringify(full) });
+      } else {
+        // offline queue (and keep local apply for optimistic UI)
+        this.enqueue(full);
+      }
+    };
+
+    // Network-chaos simulator: delay/buffer outgoing ops (proves CRDT handles out-of-order/delayed packets).
+    if (this.chaosMode() && !this.isPresence(full.type)) {
+      const delay = this.chaosDelayMs();
+      setTimeout(publish, delay);
+      this.pushEvent({ ...full, value: `[chaos +${delay}ms] ${full.value ?? full.type}` } as OpMessage);
+      return full;
     }
+
+    publish();
     this.pushEvent(full);
     return full;
   }
@@ -144,6 +170,24 @@ export class RoomSyncService {
     // cursor/selection are high-frequency; don't queue offline
     const msg: OpMessage = { roomId: this.roomId, clientId: this.clientId, userName: this.userName, color: this.color, role: this.role, type: 'CURSOR', cursorX: x, cursorY: y, lamport: this.tick(), sentAt: Date.now() };
     if (this.client?.connected) this.client.publish({ destination: `/app/room/${this.roomId}/op`, body: JSON.stringify(msg) });
+  }
+
+  // Ephemeral neon laser pointer (not persisted). Points are batched into a short stroke.
+  sendLaserPoint(x: number, y: number) {
+    this.laserBuffer.push({ x: Math.round(x), y: Math.round(y) });
+    if (this.laserFlushTimer) return;
+    this.laserFlushTimer = setTimeout(() => {
+      this.laserFlushTimer = null;
+      const pts = this.laserBuffer.splice(0, this.laserBuffer.length);
+      if (!pts.length) return;
+      const msg: OpMessage = {
+        roomId: this.roomId, clientId: this.clientId, userName: this.userName, color: this.color, role: this.role,
+        type: 'LASER', lamport: this.tick(), sentAt: Date.now(), attrs: { points: pts }
+      };
+      if (this.client?.connected) this.client.publish({ destination: `/app/room/${this.roomId}/op`, body: JSON.stringify(msg) });
+      // render our own laser locally too
+      this.pushLaserStroke(msg);
+    }, 40);
   }
 
   sendSelection(start: number, end: number) {
@@ -159,6 +203,15 @@ export class RoomSyncService {
           const op = JSON.parse(message.body) as OpMessage;
           if (op.lamport) this.tick(op.lamport);
           if (op.serverNode) this.serverNode.set(op.serverNode);
+          this.observeTelemetry(op);
+
+          // Laser is ephemeral: render but don't merge into CRDT doc/board.
+          if (op.type === 'LASER') {
+            if (op.clientId !== this.clientId) this.pushLaserStroke(op);
+            this.pushEvent(op);
+            return;
+          }
+
           // dedupe own echoed ops (we already applied optimistically)
           if (op.clientId === this.clientId && !this.isPresence(op.type)) return;
           this.applyPresenceEvent(op);
@@ -170,12 +223,43 @@ export class RoomSyncService {
     });
   }
 
-  private isPresence(t: OpType) { return t === 'CURSOR' || t === 'SELECTION' || t === 'PRESENCE_JOIN' || t === 'PRESENCE_LEAVE'; }
+  private isPresence(t: OpType) { return t === 'CURSOR' || t === 'SELECTION' || t === 'LASER' || t === 'PRESENCE_JOIN' || t === 'PRESENCE_LEAVE'; }
 
   private pushEvent(op: OpMessage) {
     this.lastEvent.set(op);
     this.events.update(list => [...list, op].slice(-60));
   }
+
+  private observeTelemetry(op: OpMessage) {
+    // RTT: measure only our own echoed ops (server stamps serverTimestamp).
+    if (op.clientId === this.clientId && op.sentAt && op.serverTimestamp) {
+      const rtt = Math.max(0, Date.now() - op.sentAt);
+      this.rttMs.set(rtt);
+      this.rttSamples.push(rtt);
+      if (this.rttSamples.length > 20) this.rttSamples.shift();
+      const avg = Math.round(this.rttSamples.reduce((a,b)=>a+b,0) / this.rttSamples.length);
+      this.avgRttMs.set(avg);
+      // rough clock skew estimate (ms)
+      this.serverClockSkewMs.set(op.serverTimestamp - (op.sentAt + Math.round(rtt/2)));
+    } else if (op.serverNode) {
+      // still surface node for remote ops
+      this.serverNode.set(op.serverNode);
+    }
+  }
+
+  pushLaserStroke(op: OpMessage) {
+    const pts = (op.attrs?.['points'] as {x:number;y:number}[]) || [];
+    if (!pts.length) return;
+    const stroke: LaserStroke = { id: (op.elementId || (op.clientId + '-' + (op.sentAt||Date.now()))), clientId: op.clientId, color: op.color || '#FF3B8D', userName: op.userName || 'Guest', points: pts, createdAt: Date.now() };
+    this.laserStrokes.update(list => [...list, stroke].slice(-40));
+    // auto-fade after 1.5s
+    setTimeout(() => {
+      this.laserStrokes.update(list => list.filter(s => s.id !== stroke.id || (Date.now() - s.createdAt) < 1400));
+    }, 1600);
+  }
+
+  toggleChaos(on?: boolean) { this.chaosMode.set(on ?? !this.chaosMode()); }
+  setChaosDelay(ms: number) { this.chaosDelayMs.set(ms); }
 
   private applyPresenceEvent(op: OpMessage) {
     if (!this.isPresence(op.type)) return;

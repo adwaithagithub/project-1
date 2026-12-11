@@ -58,9 +58,20 @@ export class RoomComponent implements OnInit, OnDestroy {
   redoStack: UndoEntry[] = [];
 
   // inspector / simulator
-  inspectorOpen = signal(false);
+  inspectorOpen = signal(true);
   botRunning = signal(false);
   private botTimer?: number;
+
+  // standout features
+  laserMode = signal(false);
+  replayMode = signal(false);
+  replayIndex = signal(0);
+  replayMax = signal(0);
+  replaying = signal(false);
+  private replayTimer?: number;
+  private historyCache: OpMessage[] = [];
+  private liveDocSnapshot: Map<string, DocElement> | null = null;
+  private liveBoardSnapshot: Map<string, BoardElement> | null = null;
 
   // presence
   readonly remotePresence = computed(() => this.sync.presence().filter(p => p.clientId !== this.sync.id));
@@ -265,6 +276,9 @@ export class RoomComponent implements OnInit, OnDestroy {
     this.myCursor.set(pt);
     const now = performance.now();
     if (now - this.lastCursorSend > 33) { this.lastCursorSend = now; this.sync.sendCursor(pt.x, pt.y); }
+    if (this.laserMode() && (ev.buttons & 1) === 1) {
+      this.sync.sendLaserPoint(pt.x, pt.y);
+    }
 
     if (this.panning && this.panStart && this.panOrigin) {
       this.pan.set({ x: this.panOrigin.x + (ev.clientX - this.panStart.x), y: this.panOrigin.y + (ev.clientY - this.panStart.y) });
@@ -483,6 +497,105 @@ export class RoomComponent implements OnInit, OnDestroy {
       }
     }, 900);
   }
+
+  // ---------- STANDOUT FEATURES ----------
+  toggleChaos() { this.sync.toggleChaos(); this.statusMsg.set(this.sync.chaosMode() ? `Network chaos ON — outgoing ops delayed ${this.sync.chaosDelayMs()}ms` : 'Network chaos OFF'); }
+  setChaosDelay(v: string) { const n = Number(v); if (!Number.isNaN(n)) { this.sync.setChaosDelay(n); if (this.sync.chaosMode()) this.statusMsg.set(`Chaos delay set to ${n}ms`); } }
+  toggleLaser() { this.laserMode.set(!this.laserMode()); this.statusMsg.set(this.laserMode() ? 'Laser pointer ON — drag on board to draw a fading neon trail' : 'Laser pointer OFF'); }
+
+  async loadHistory() {
+    try {
+      const res = await fetch(`/api/doc/${encodeURIComponent(this.roomId)}/history`);
+      if (!res.ok) { this.statusMsg.set('History unavailable (backend offline?)'); return; }
+      const ops = await res.json() as OpMessage[];
+      this.historyCache = ops || [];
+      this.replayMax.set(this.historyCache.length);
+      this.replayIndex.set(this.historyCache.length);
+      this.statusMsg.set(`Loaded ${this.historyCache.length} history op(s). Drag the scrubber to time-travel.`);
+    } catch { this.statusMsg.set('Failed to load history.'); }
+  }
+
+  enterReplay() {
+    if (!this.historyCache.length) { this.loadHistory().then(()=>{ if(this.historyCache.length) this.enterReplay(); }); return; }
+    if (!this.replayMode()) {
+      this.liveDocSnapshot = new Map(this.docMap());
+      this.liveBoardSnapshot = new Map(this.boardMap());
+    }
+    this.replayMode.set(true);
+    this.applyReplay(this.replayIndex());
+  }
+  exitReplay() {
+    this.replayMode.set(false);
+    this.stopReplayPlay();
+    if (this.liveDocSnapshot) this.docMap.set(new Map(this.liveDocSnapshot));
+    if (this.liveBoardSnapshot) this.boardMap.set(new Map(this.liveBoardSnapshot));
+    this.statusMsg.set('Exited time-travel. Live state restored.');
+  }
+  onReplayInput(v: string) {
+    const n = Number(v); if (Number.isNaN(n)) return;
+    this.replayIndex.set(n);
+    if (!this.replayMode()) this.enterReplay(); else this.applyReplay(n);
+  }
+  applyReplay(n: number) {
+    const doc = new Map<string, DocElement>();
+    const board = new Map<string, BoardElement>();
+    const limit = Math.max(0, Math.min(n, this.historyCache.length));
+    for (let i = 0; i < limit; i++) this.applyOpToMaps(this.historyCache[i], doc, board);
+    this.docMap.set(doc);
+    this.boardMap.set(board);
+    this.statusMsg.set(`Time-travel: replaying ${limit}/${this.historyCache.length} op(s).`);
+  }
+  toggleReplayPlay() {
+    if (this.replaying()) { this.stopReplayPlay(); return; }
+    if (!this.replayMode()) this.enterReplay();
+    this.replaying.set(true);
+    this.replayTimer = window.setInterval(() => {
+      const next = this.replayIndex() + 1;
+      if (next > this.replayMax()) { this.stopReplayPlay(); return; }
+      this.replayIndex.set(next);
+      this.applyReplay(next);
+    }, 250);
+  }
+  stopReplayPlay() { if (this.replayTimer) { window.clearInterval(this.replayTimer); this.replayTimer = undefined; } this.replaying.set(false); }
+
+  private applyOpToMaps(op: OpMessage, doc: Map<string, DocElement>, board: Map<string, BoardElement>) {
+    switch (op.type) {
+      case 'DOC_INSERT': {
+        if (!op.elementId) return;
+        const ex = doc.get(op.elementId);
+        if (!ex) doc.set(op.elementId, { id: op.elementId, value: op.value || '', position: op.position ?? 0, tombstone: false, lamport: op.lamport || 0, clientId: op.clientId, attrs: op.attrs || {} });
+        break;
+      }
+      case 'DOC_DELETE': {
+        if (!op.elementId) return;
+        const ex = doc.get(op.elementId);
+        if (ex) doc.set(op.elementId, { ...ex, tombstone: true, lamport: op.lamport || ex.lamport });
+        else doc.set(op.elementId, { id: op.elementId, value: '', position: op.position ?? 0, tombstone: true, lamport: op.lamport || 0, clientId: op.clientId });
+        break;
+      }
+      case 'DOC_FORMAT': {
+        if (!op.elementId) return; const ex = doc.get(op.elementId);
+        if (ex) doc.set(op.elementId, { ...ex, attrs: { ...(ex.attrs||{}), ...(op.attrs||{}) }, lamport: op.lamport || ex.lamport });
+        break;
+      }
+      case 'WB_ADD':
+      case 'WB_UPDATE': {
+        if (!op.elementId) return; const ex = board.get(op.elementId);
+        const next: BoardElement = { id: op.elementId, type: op.value || ex?.type || 'rect', x: op.position ?? ex?.x ?? 0, y: op.y ?? ex?.y ?? 0, width: op.width ?? ex?.width ?? 160, height: op.height ?? ex?.height ?? 120, tombstone: !!op.tombstone, lamport: op.lamport || 0, clientId: op.clientId, attrs: { ...(ex?.attrs||{}), ...(op.attrs||{}) } };
+        if (!ex || next.lamport >= ex.lamport) board.set(next.id, next);
+        break;
+      }
+      case 'WB_DELETE': {
+        if (!op.elementId) return; const ex = board.get(op.elementId);
+        if (ex) board.set(ex.id, { ...ex, tombstone: true, lamport: op.lamport || ex.lamport });
+        else board.set(op.elementId, { id: op.elementId, type: op.value || 'rect', x: op.position ?? 0, y: op.y ?? 0, width: op.width ?? 0, height: op.height ?? 0, tombstone: true, lamport: op.lamport || 0, clientId: op.clientId, attrs: {} });
+        break;
+      }
+      default: break;
+    }
+  }
+
+  laserStrokePoints(stroke: { points: {x:number;y:number}[] }): string { return (stroke.points||[]).map(p=>`${p.x},${p.y}`).join(' '); }
 
   private nextEndPos(): number { const o = this.orderedDoc(); return (o.length ? o[o.length-1].position : 0) + 1; }
 

@@ -31,6 +31,7 @@
             <p class="panel-sub">Edits render instantly (0 ms), merge conflict-free via CRDTs, and sync through Spring Boot WebSockets (+ Redis fan-out).</p>
           </div>
           <div class="head-actions">
+            <button class="btn-ghost small" (click)="toggleChaos()" [class.on]="sync.chaosMode()" title="Delay outgoing ops to prove CRDT convergence">{{ sync.chaosMode() ? 'Chaos ON (' + sync.chaosDelayMs() + 'ms)' : 'Network chaos' }}</button>
             <button class="btn-ghost small" (click)="toggleBot()">{{ botRunning() ? 'Stop bot' : 'Simulate collaborator' }}</button>
             <button class="btn-ghost small" (click)="inspectorOpen.set(!inspectorOpen())">{{ inspectorOpen() ? 'Hide' : 'CRDT' }} inspector</button>
           </div>
@@ -94,6 +95,8 @@
             <button class="tool-btn" [class.on]="activeTool()==='arrow'" (click)="activeTool.set('arrow')">Arrow</button>
             <button class="tool-btn" [class.on]="activeTool()==='pen'" (click)="activeTool.set('pen')">Pen</button>
             <span class="tool-divider"></span>
+            <button class="tool-btn laser-btn" [class.on]="laserMode()" (click)="toggleLaser()" title="Ephemeral neon laser pointer (not saved)">⚡ Laser</button>
+            <span class="tool-divider"></span>
             <button class="tool-btn" (click)="deleteSelectedBoard()" [disabled]="!selectedBoardId()">Delete</button>
             <span class="tool-divider"></span>
             <button class="tool-btn" (click)="zoomOut()">−</button>
@@ -120,6 +123,14 @@
                 </svg>
               </ng-container>
 
+              <!-- ephemeral laser strokes (fade out, not persisted) -->
+              <svg class="laser-layer" width="2400" height="1600" viewBox="0 0 2400 1600">
+                <ng-container *ngFor="let s of sync.laserStrokes(); trackBy: trackByIndex">
+                  <polyline [attr.points]="laserStrokePoints(s)" fill="none" [attr.stroke]="s.color" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="laser-stroke" />
+                  <polyline [attr.points]="laserStrokePoints(s)" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="laser-stroke core" />
+                </ng-container>
+              </svg>
+
               <!-- remote cursors -->
               <div class="remote-cursor" *ngFor="let p of remotePresence(); trackBy: trackByIndex" [style.left.px]="p.cursorX" [style.top.px]="p.cursorY">
                 <svg viewBox="0 0 24 24" [attr.fill]="p.color" width="18" height="18"><path d="M5 3l11 11-4 1 2 5-2 1-2-5-3 3V3Z"/></svg>
@@ -127,7 +138,7 @@
               </div>
             </div>
           </div>
-          <p class="doc-meta"><span>Infinite canvas · drag to pan · Ctrl+scroll to zoom · LWW CRDT for shapes</span></p>
+          <p class="doc-meta"><span>Infinite canvas · drag to pan · Ctrl+scroll to zoom · LWW CRDT for shapes · ⚡ Laser = ephemeral (not saved)</span></p>
         </div>
 
         <p class="action-line"><span class="action-dot"></span><span>{{ statusMsg() }}</span></p>
@@ -167,16 +178,38 @@
         </section>
 
         <section class="panel info-panel" *ngIf="inspectorOpen()">
-          <div class="panel-head compact"><div><p class="panel-kicker">Inspector</p><h2 class="panel-title small">CRDT / sync debug</h2></div></div>
+          <div class="panel-head compact"><div><p class="panel-kicker">Telemetry X-Ray</p><h2 class="panel-title small">CRDT / network debug</h2></div></div>
           <div class="inspector">
             <div class="insp-row"><span>Room</span><strong>{{ roomId }}</strong></div>
             <div class="insp-row"><span>Client ID</span><strong class="mono">{{ sync.id }}</strong></div>
-            <div class="insp-row"><span>Lamport clock</span><strong>{{ sync.lamport() }}</strong></div>
-            <div class="insp-row"><span>Server node</span><strong>{{ sync.serverNode() || 'n/a' }}</strong></div>
+            <div class="insp-row"><span>Server node</span><strong class="node-badge">{{ sync.serverNode() || 'n/a' }}</strong></div>
             <div class="insp-row"><span>Connection</span><strong>{{ sync.connectionState() }}</strong></div>
-            <div class="insp-row"><span>Doc chars (live)</span><strong>{{ orderedDoc().length }}</strong></div>
-            <div class="insp-row"><span>Board items</span><strong>{{ boardItems().length }}</strong></div>
+            <div class="insp-row"><span>Lamport clock</span><strong>{{ sync.lamport() }}</strong></div>
+            <div class="insp-row"><span>Round-trip (last / avg)</span><strong>{{ sync.rttMs() !== null ? (sync.rttMs() + ' ms') : '—' }} / {{ sync.avgRttMs() !== null ? (sync.avgRttMs() + ' ms') : '—' }}</strong></div>
+            <div class="insp-row"><span>Clock skew (est.)</span><strong>{{ sync.serverClockSkewMs() !== null ? (sync.serverClockSkewMs() + ' ms') : '—' }}</strong></div>
+            <div class="insp-row"><span>Doc chars / Board items</span><strong>{{ orderedDoc().length }} / {{ boardItems().length }}</strong></div>
             <div class="insp-row"><span>Undo / Redo</span><strong>{{ undoStack.length }} / {{ redoStack.length }}</strong></div>
+            <div class="insp-row chaos-row"><span>Chaos mode</span>
+              <div class="chaos-ctl">
+                <button class="btn-ghost small" (click)="toggleChaos()">{{ sync.chaosMode() ? 'ON' : 'OFF' }}</button>
+                <input class="chaos-range" type="range" min="200" max="5000" step="100" [value]="sync.chaosDelayMs()" (input)="setChaosDelay($any($event.target).value)" />
+                <span class="chaos-val">{{ sync.chaosDelayMs() }}ms</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel info-panel">
+          <div class="panel-head compact"><div><p class="panel-kicker">Time-travel</p><h2 class="panel-title small">Version scrubber</h2></div><span class="pill-count">{{ replayIndex() }} / {{ replayMax() }}</span></div>
+          <div class="replay-box">
+            <p class="replay-hint">Rebuilds state by replaying the append-only op log (CRDT history). Drag to scrub.</p>
+            <div class="replay-controls">
+              <button class="btn-ghost small" (click)="loadHistory()">Load history</button>
+              <button class="btn-ghost small" (click)="toggleReplayPlay()">{{ replaying() ? 'Pause' : 'Play' }}</button>
+              <button class="btn-ghost small" (click)="exitReplay()" [disabled]="!replayMode()">Live</button>
+            </div>
+            <input class="replay-range" type="range" min="0" [max]="replayMax()" [value]="replayIndex()" (input)="onReplayInput($any($event.target).value)" />
+            <div class="replay-meta"><span>{{ replayMode() ? 'Replaying history' : 'Live state' }}</span><span>{{ replayMax() }} op(s)</span></div>
           </div>
         </section>
       </aside>
